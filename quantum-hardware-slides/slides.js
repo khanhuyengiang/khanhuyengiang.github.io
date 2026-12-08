@@ -1,13 +1,13 @@
 // Close to hardware: slides. Plain script, no dependencies.
 // Wide screens show one slide at a time (arrow keys, space, swipe, buttons); narrow screens scroll through all slides.
 // Elements with data-step="n" inside a slide appear one by one before the next slide.
-// A slide is addressed by its number in the hash, e.g. #6.
+// A slide is addressed by its id in the hash, e.g. #stack. Slides marked data-extra are shown only when "Extra slides" is on.
 
 (function () {
   'use strict';
 
-  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
-  var N = slides.length;
+  var all = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var slides = all, N = all.length, extras = false, booting = true;
   var body = document.body;
   var narrow = matchMedia('(max-width: 820px)');
   var cur = 0, step = 0, idleTimer = null;
@@ -73,6 +73,41 @@
     svg('text', { x: 215, y: 156, 'class': 'tk' }, s).textContent = 'threshold';
   }
 
+  function drawRabi() {
+    var s = el('rabi'); if (!s) return;
+    var L = 46, R = 424, T = 20, B = 188, xmax = 1.6, xpi = 0.5;
+    var X = function (a) { return L + (R - L) * a / xmax; };
+    var Y = function (p) { return B - (B - T) * p; };
+    var P = function (a) { return Math.pow(Math.sin(Math.PI * a / (2 * xpi)), 2); };
+    svg('path', { d: 'M' + L + ' ' + B + ' H' + R + ' m-6 -4 l6 4 l-6 4 M' + L + ' ' + B + ' V' + (T - 6) + ' m-4 6 l4 -6 l4 6', 'class': 'ax' }, s);
+    svg('text', { x: R, y: 216, 'class': 'tk end' }, s).textContent = 'drive amplitude (a.u.)';
+    svg('text', { x: L + 6, y: T - 4, 'class': 'tk' }, s).textContent = 'P(1)';
+    [0, 1].forEach(function (p) { svg('text', { x: L - 8, y: Y(p) + 4, 'class': 'tk end' }, s).textContent = p; });
+    var d = '';
+    for (var a = 0; a <= xmax + 1e-9; a += 0.01) d += (a === 0 ? 'M' : 'L') + X(a).toFixed(1) + ' ' + Y(P(a)).toFixed(1);
+    svg('path', { d: d, 'class': 'fit' }, s);
+    var r = rng(3);
+    for (var k = 0.04; k < xmax; k += 0.08) {
+      var p = Math.min(1, Math.max(0, P(k) + 0.035 * gauss(r)));
+      svg('circle', { cx: X(k).toFixed(1), cy: Y(p).toFixed(1), r: 3, 'class': 'pt' }, s);
+    }
+    svg('line', { x1: X(xpi), y1: Y(1), x2: X(xpi), y2: B, 'class': 'thr' }, s);
+    svg('line', { x1: X(xpi / 2), y1: Y(0.5), x2: X(xpi / 2), y2: B, 'class': 'thr' }, s);
+    svg('text', { x: X(xpi), y: B + 15, 'class': 'tk mid ink b' }, s).textContent = 'π';
+    svg('text', { x: X(xpi / 2), y: B + 15, 'class': 'tk mid ink b' }, s).textContent = 'π/2';
+  }
+
+  function drawTicks() {
+    var g = el('ticks'); if (!g) return;
+    var labels = ['10 ns', '100 ns', '1 µs', '10 µs', '100 µs', '1 ms', '10 ms'];
+    labels.forEach(function (t, i) {
+      var x = 40 + i * (920 / 6);
+      svg('line', { x1: x, y1: 94, x2: x, y2: 106, 'class': 'ax' }, g);
+      svg('text', { x: x, y: 24, 'class': 'tk mid', 'text-anchor': 'middle' }, g).textContent = t;
+      svg('line', { x1: x, y1: 30, x2: x, y2: 94, stroke: 'var(--line)', 'stroke-width': 1 }, g);
+    });
+  }
+
   // ---------- slide state ----------
   function maxStep(i) {
     var m = 0;
@@ -94,7 +129,7 @@
     progress.style.setProperty('--p', N > 1 ? (cur / (N - 1)).toFixed(3) : 0);
     live.textContent = 'Slide ' + (cur + 1) + ' of ' + N + ': ' + slides[cur].dataset.title;
     Array.prototype.forEach.call(menu.children, function (a, i) { if (i === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
-    var h = '#' + (cur + 1);
+    var h = '#' + (slides[cur].dataset.id || (cur + 1));
     if (location.hash !== h) { try { history.replaceState(null, '', h); } catch (e) {} }
     document.title = (cur === 0 ? '' : slides[cur].dataset.title + ' · ') + 'Close to hardware';
   }
@@ -109,14 +144,23 @@
   function prev() {
     if (step > 0) { step--; render(); } else if (cur > 0) go(cur - 1, 'last');
   }
+  // a hash is a slide id (or a number in the visible list); an id of an extra slide switches extras on
+  function indexFromHash() {
+    var h = decodeURIComponent(location.hash.slice(1));
+    if (!h) return -1;
+    var n = parseInt(h, 10);
+    if (!isNaN(n) && String(n) === h) return n >= 1 && n <= N ? n - 1 : -1;
+    var s = all.filter(function (x) { return x.dataset.id === h; })[0];
+    if (!s) return -1;
+    if (slides.indexOf(s) < 0) setExtras(true);
+    return slides.indexOf(s);
+  }
   function fromHash() {
-    var n = parseInt(location.hash.slice(1), 10);
-    if (!isNaN(n) && n >= 1 && n <= N) {
-      if (narrow.matches) slides[n - 1].scrollIntoView({ behavior: 'instant', block: 'start' });
-      else go(n - 1, 'last');
-      return true;
-    }
-    return false;
+    var i = indexFromHash();
+    if (i < 0) return false;
+    if (narrow.matches) slides[i].scrollIntoView({ behavior: 'instant', block: 'start' });
+    else go(i, 'last');
+    return true;
   }
 
   // ---------- mode ----------
@@ -127,13 +171,37 @@
   }
 
   // ---------- menu ----------
-  slides.forEach(function (s, i) {
-    var a = document.createElement('a');
-    a.href = '#' + (i + 1);
-    a.innerHTML = '<span>' + (i + 1) + '</span>' + s.dataset.title.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    a.addEventListener('click', function (e) { e.preventDefault(); go(i, 'last'); toggleMenu(false); });
-    menu.appendChild(a);
-  });
+  function buildMenu() {
+    menu.textContent = '';
+    slides.forEach(function (s, i) {
+      var a = document.createElement('a');
+      a.href = '#' + (s.dataset.id || (i + 1));
+      var num = document.createElement('span'); num.textContent = i + 1;
+      a.appendChild(num);
+      a.appendChild(document.createTextNode(s.dataset.title));
+      if (s.hasAttribute('data-extra')) { var t = document.createElement('em'); t.textContent = 'extra'; a.appendChild(t); }
+      a.addEventListener('click', function (e) { e.preventDefault(); go(i, 'last'); toggleMenu(false); });
+      menu.appendChild(a);
+    });
+  }
+
+  // ---------- extra slides ----------
+  var extraBtns = Array.prototype.slice.call(document.querySelectorAll('.extras-btn'));
+  function setExtras(on) {
+    var keep = slides[cur];
+    extras = !!on;
+    body.classList.toggle('extras', extras);
+    slides = all.filter(function (s) { return extras || !s.hasAttribute('data-extra'); });
+    N = slides.length;
+    extraBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(extras)); });
+    buildMenu();
+    var i = slides.indexOf(keep);
+    if (i < 0) { i = all.indexOf(keep); while (i > 0 && slides.indexOf(all[i]) < 0) i--; i = Math.max(0, slides.indexOf(all[i])); }
+    cur = i; step = Math.min(step, maxStep(cur));
+    if (!narrow.matches && !booting) render();
+  }
+  extraBtns.forEach(function (b) { b.addEventListener('click', function () { setExtras(!extras); }); });
+
   function toggleMenu(open) {
     if (open === undefined) open = menu.hidden;
     menu.hidden = !open;
@@ -179,6 +247,7 @@
       case 'End': e.preventDefault(); go(N - 1, 'last'); break;
       case 'f': case 'F': fullscreen(); break;
       case 'm': case 'M': toggleMenu(); break;
+      case 'e': case 'E': setExtras(!extras); break;
       case 'Escape': if (!menu.hidden) toggleMenu(false); break;
     }
   });
@@ -193,11 +262,13 @@
   window.addEventListener('hashchange', fromHash);
   narrow.addEventListener('change', setMode);
 
-  drawPulse(); drawIQ();
+  drawPulse(); drawIQ(); drawRabi(); drawTicks();
   // read the hash before the first render, which would otherwise overwrite it
-  var start = parseInt(location.hash.slice(1), 10);
-  if (!isNaN(start) && start >= 1 && start <= N) { cur = start - 1; step = maxStep(cur); }
+  setExtras(false);
+  var start = indexFromHash();
+  if (start >= 0) { cur = start; step = maxStep(cur); }
   setMode();
+  booting = false;
   if (narrow.matches && cur > 0) slides[cur].scrollIntoView({ behavior: 'instant', block: 'start' });
   wake();
   // the key hint is only useful at the start
