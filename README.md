@@ -28,6 +28,9 @@ quantum-hardware-slides/
   index.html          slides for the "Close to hardware" tutorial (16 slides)    slides.js, slides.css
                       wide screens: one 16:9 slide at a time (arrow keys, F full screen, M slide list); narrow screens: slides stack and scroll
                       slides are plain <article class="slide"> blocks in index.html; data-step="n" reveals parts one by one; deep links like /quantum-hardware-slides/#6
+royal-deaths/
+  index.html          compass of 100 rulers' deaths before 1800 on funny / dramatic axes, in the playground's pixel style (play.css, play.js); linked from play.html    deaths.js, deaths.css, data.js, img/ (+ img/px/ pixel versions)
+                      rulers, blurbs and rough scores live in data.js; the page starts empty: drag faces from the tray onto the compass, or press Semi-rank (rough bands from the scores); Copy layout exports a ranking; credits are listed on the page
 assets/
   katex/              KaTeX 0.16.11 (MIT, LICENSE inside), self-hosted: min js/css + woff2 fonts only; used by bloch/
   fonts/              self-hosted fonts (Inter, Newsreader, Jersey 15), declared at the top of each stylesheet

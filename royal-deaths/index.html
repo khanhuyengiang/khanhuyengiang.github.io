@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Royal Deaths Chart</title>
+  <meta name="description" content="A hundred kings, queens, emperors and nobles from before 1800, chosen for dying in the funniest or most dramatic ways, placed on a compass by how funny and how dramatic their deaths were.">
+  <link rel="icon" href="../assets/img/kitty.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/img/kitty.png" sizes="88x88" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/img/kitty-touch.png">
+  <link rel="preload" href="../assets/fonts/jersey15-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/css/play.css">
+  <link rel="stylesheet" href="deaths.css">
+  <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+</head>
+<body>
+<div class="wrap rd">
+
+  <header class="top">
+    <h1>How rulers <span>died</span>, ranked</h1>
+    <div class="actions">
+      <a class="btn small" href="../play.html">← Playground</a>
+      <button class="btn small" id="theme" type="button">Dark</button>
+    </div>
+  </header>
+
+  <p class="lead">
+    A hundred kings, queens, emperors and nobles from before 1800, picked for the funniest and most dramatic deaths, famous or not,
+    and placed by how funny and how dramatic they were. Drag the faces from the tray onto the compass, or press Semi-rank to see a rough ranking. Click a face to read how they died.
+  </p>
+
+  <div class="tools">
+    <div class="chips2" id="chips" role="group" aria-label="Filter by region"></div>
+    <div class="tools-right">
+      <label class="search"><span class="sr">Search by name</span><input id="q" class="box" type="search" placeholder="Search a name" autocomplete="off"></label>
+      <button class="btn small" id="pxbtn" type="button" aria-pressed="false">Pixel faces</button>
+    </div>
+  </div>
+
+
+  <div class="tools demo">
+    <div class="chips2">
+      <button class="btn small primary" id="semi" type="button">Semi-rank them</button>
+      <button class="btn small" id="clear" type="button">Clear the chart</button>
+      <button class="btn small" id="copy" type="button">Copy layout</button>
+      <span id="copied" class="small muted"></span>
+    </div>
+  </div>
+
+  <div class="rdgrid">
+    <section class="chart" aria-label="Compass of deaths: dramatic to the right, funny at the top">
+      <div class="lab lt"><span>Funnier ↑</span></div>
+      <div class="lab ll"><span>Less dramatic</span></div>
+      <div class="plot" id="plot"></div>
+      <div class="lab lr"><span>More dramatic →</span></div>
+      <div class="lab lb"><span>↓ Less funny</span></div>
+    </section>
+
+    <aside class="side">
+      <div class="card panel" id="card" aria-live="polite">
+        <p class="empty muted">Click a face to see how they died.</p>
+      </div>
+      <div class="tray panel">
+        <h3>Waiting <span id="traycount" class="muted"></span></h3>
+        <div class="trayfaces" id="trayfaces"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="tops" aria-label="Rankings">
+    <div class="panel"><h3>Funniest so far</h3><ol id="top-funny"></ol></div>
+    <div class="panel"><h3>Most dramatic so far</h3><ol id="top-drama"></ol></div>
+  </div>
+
+  <p class="rdnote small muted">
+    The placements are subjective. The details of each death come from the chroniclers and from Wikipedia, and each death is marked as
+    documented, disputed or legend. Portraits are images from Wikimedia Commons: contemporary art or later portraits, and for some
+    rulers only a bust, a statue or a coin.
+  </p>
+
+  <details class="credits small">
+    <summary>Image credits</summary>
+    <ul id="credits"></ul>
+  </details>
+
+  <p class="foot muted">made with <span data-sprite="heart" data-scale="1"></span> and a lot of dead kings · <a href="../play.html">back to the playground</a></p>
+</div>
+
+<script src="../assets/play.js"></script>
+<script src="data.js"></script>
+<script src="deaths.js"></script>
+</body>
+</html>

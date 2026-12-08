@@ -1,0 +1,107 @@
+/* Royal deaths chart, in the playground's pixel design system (assets/css/play.css: Jersey 15, pastel gradient backdrop, pixel boxes). */
+
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap.rd { max-width: 1080px; gap: var(--s5); }
+.rd .lead { max-width: 62ch; color: var(--muted); }
+.rd h3 { font-size: 24px; }
+
+/* the six regions, in the playground's own status colours */
+.rd { --r-eu: var(--sitter); --r-med: var(--missed); --r-me: var(--today); --r-as: var(--habit); --r-af: var(--fed); --r-am: var(--brown); }
+
+/* ---------- tools ---------- */
+.tools { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s4); align-items: center; justify-content: space-between; }
+.chips2, .tools-right { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.chips2 .btn i { width: var(--s3); height: var(--s3); background: var(--dot, var(--muted)); display: inline-block; }
+.rd .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent-edge); box-shadow: inset 0 var(--px) 0 var(--hilite), inset 0 calc(-3 * var(--px)) 0 var(--accent-shade); }
+.search input.box { font: inherit; font-size: 18px; color: var(--ink); background: var(--surface); padding: var(--s2) var(--s3); width: 200px; box-shadow: inset 0 var(--px) 0 var(--line); }
+.search input::placeholder { color: var(--muted); }
+
+/* ---------- layout ---------- */
+.rdgrid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--s5); align-items: start; }
+.side { position: sticky; top: var(--s5); display: grid; gap: var(--s4); align-content: start; min-width: 0; }
+.card { min-height: calc(36 * var(--u)); }
+.tray { padding-bottom: var(--s4); }
+.tray h3 { font-size: 22px; }
+.trayfaces { display: flex; flex-wrap: wrap; gap: calc(var(--px) * 2); max-height: min(46vh, 420px); overflow-y: auto; padding: var(--px); scrollbar-width: thin; }
+.face.intray { position: relative; left: auto; top: auto; margin: 0; width: calc(15 * var(--u)); height: calc(15 * var(--u)); flex: none; transition: opacity .2s; transform: none !important; box-shadow: 0 var(--px) 0 var(--edge); }
+.face.intray .ini { font-size: 17px; }
+.face.flying { position: fixed; z-index: 60; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); transform: none !important; transition: none !important; pointer-events: none; cursor: grabbing; box-shadow: 0 calc(3 * var(--px)) 0 var(--edge); }
+.demo { margin-top: calc(-1 * var(--s2)); }
+.card .empty { margin: 0; }
+.card .who { display: flex; gap: var(--s4); align-items: center; }
+.card .who img, .card .who .ph { width: calc(30 * var(--u)); height: calc(30 * var(--u)); border-radius: 50%; object-fit: cover; object-position: var(--pos, 50% 8%); flex: none; border: var(--bw) solid var(--ring, var(--edge)); background: var(--surface2); }
+.card .who .ph { display: grid; place-items: center; font: 700 28px var(--font); color: var(--accent-text); }
+.card h3 { margin-bottom: var(--px); }
+.card .meta { color: var(--muted); font-size: 18px; margin: 0; }
+.card .whoami { margin: 0; font-size: 19px; line-height: 1.3; color: var(--muted); }
+.card .story b { color: var(--accent-text); font-weight: 700; }
+.card .story { margin: 0; font-size: 20px; line-height: 1.3; }
+.card .links2 a { font-size: 18px; }
+
+/* ---------- chart: a compass, two axes crossing in the middle ---------- */
+.chart { display: grid; grid-template-columns: calc(6 * var(--u)) minmax(0, 1fr) calc(6 * var(--u)); grid-template-rows: calc(6 * var(--u)) auto calc(6 * var(--u)); gap: var(--s1); }
+.lab { display: grid; place-items: center; color: var(--muted); font-size: 18px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.lab.lt { grid-row: 1; grid-column: 2; } .lab.lb { grid-row: 3; grid-column: 2; }
+.lab.ll { grid-row: 2; grid-column: 1; } .lab.lr { grid-row: 2; grid-column: 3; }
+.lab.ll span, .lab.lr span { writing-mode: vertical-rl; }
+.lab.ll span { transform: rotate(180deg); }
+.plot {
+  grid-row: 2; grid-column: 2; position: relative; aspect-ratio: 1 / 1; width: 100%; overflow: hidden; background: var(--surface);
+  border: var(--bw) solid var(--edge); touch-action: manipulation;
+  box-shadow: inset 0 var(--px) 0 var(--hilite), 0 calc(2 * var(--px)) 0 var(--line);
+}
+/* four tinted quadrants, brightest in the outer corner, with a faint grid every tenth */
+.q { position: absolute; pointer-events: none; }
+.q-tl, .q-tr, .q-bl, .q-br { width: 50%; height: 50%; }
+.q-tl { left: 0; top: 0; background: linear-gradient(135deg, color-mix(in srgb, var(--today) 55%, var(--surface)), color-mix(in srgb, var(--today) 10%, var(--surface))); }
+.q-tr { left: 50%; top: 0; background: linear-gradient(225deg, color-mix(in srgb, var(--missed) 50%, var(--surface)), color-mix(in srgb, var(--missed) 10%, var(--surface))); }
+.q-bl { left: 0; top: 50%; background: linear-gradient(45deg, color-mix(in srgb, var(--habit) 50%, var(--surface)), color-mix(in srgb, var(--fed) 10%, var(--surface))); }
+.q-br { left: 50%; top: 50%; background: linear-gradient(315deg, color-mix(in srgb, var(--sitter) 60%, var(--surface)), color-mix(in srgb, var(--sitter) 10%, var(--surface))); }
+.plot::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: .55;
+  background:
+    linear-gradient(90deg, var(--grid) var(--px), transparent 0) 0 0 / 10% 100%,
+    linear-gradient(var(--grid) var(--px), transparent 0) 0 0 / 100% 10%; }
+.ax-x { left: 0; right: 0; top: 50%; height: var(--bw); margin-top: calc(var(--bw) / -2); background: var(--edge); z-index: 2; }
+.ax-y { top: 0; bottom: 0; left: 50%; width: var(--bw); margin-left: calc(var(--bw) / -2); background: var(--edge); z-index: 2; }
+
+.face {
+  position: absolute; left: 0; top: 0; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  padding: 0; border-radius: 50%; border: var(--bw) solid var(--ring); background: var(--surface2); cursor: grab; overflow: hidden; touch-action: none;
+  transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .2s;
+  box-shadow: 0 var(--px) 0 var(--edge);
+}
+.face img { width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 8%); display: block; pointer-events: none; }
+.pixfaces .face img, .pixfaces .card .who img { image-rendering: pixelated; }
+.face .ini { font: 700 calc(var(--d) * .42) var(--font); color: var(--accent-text); display: grid; place-items: center; width: 100%; height: 100%; }
+.face:hover, .face.sel { z-index: 5; }
+.face:hover { transform-origin: center; }
+.face.sel { outline: var(--bw) solid var(--accent-text); outline-offset: var(--px); z-index: 6; }
+.face.dim { opacity: .16; pointer-events: none; }
+.plot .tip { position: absolute; z-index: 9; pointer-events: none; transform: translate(-50%, calc(-100% - var(--s2))); background: var(--ink); color: var(--bg); font-size: 18px; padding: 0 var(--s3); white-space: nowrap; border: var(--bw) solid var(--edge); }
+
+/* ---------- rankings ---------- */
+.tops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); }
+.tops ol { margin: 0; padding-left: calc(8 * var(--u)); display: grid; gap: var(--s1); }
+.tops li { font-size: 20px; }
+.tops button { font: inherit; color: var(--accent-text); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-thickness: var(--px); text-underline-offset: var(--u); }
+.tops small { color: var(--muted); font-size: 18px; }
+
+.rdnote { max-width: 80ch; }
+.credits summary { cursor: pointer; color: var(--muted); }
+.credits ul { columns: 2; column-gap: var(--s6); padding-left: var(--s5); margin: var(--s3) 0 0; }
+.credits li { break-inside: avoid; margin-bottom: var(--s1); }
+
+/* ---------- narrow screens ---------- */
+@media (max-width: 860px) {
+  .rdgrid { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; order: 2; }
+  .tops { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .search, .search input.box { width: 100%; }
+  .tools-right { width: 100%; }
+  .tools-right .search { flex: 1 1 auto; }
+  .plot { aspect-ratio: 1 / 1.35; }
+  .credits ul { columns: 1; }
+}
