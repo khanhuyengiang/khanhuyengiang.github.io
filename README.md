@@ -24,6 +24,10 @@ bloch/
 quantum-hardware/
   index.html          flowchart of the quantum computing stack; pick a hardware platform to fill in each box    hardware.js, hardware.css
                       platforms and their components live in the PLATFORMS array at the top of hardware.js; deep links like /quantum-hardware/#ions
+quantum-hardware-slides/
+  index.html          slides for the "Close to hardware" tutorial (16 slides)    slides.js, slides.css
+                      wide screens: one 16:9 slide at a time (arrow keys, F full screen, M slide list); narrow screens: slides stack and scroll
+                      slides are plain <article class="slide"> blocks in index.html; data-step="n" reveals parts one by one; deep links like /quantum-hardware-slides/#6
 assets/
   katex/              KaTeX 0.16.11 (MIT, LICENSE inside), self-hosted: min js/css + woff2 fonts only; used by bloch/
   fonts/              self-hosted fonts (Inter, Newsreader, Jersey 15), declared at the top of each stylesheet

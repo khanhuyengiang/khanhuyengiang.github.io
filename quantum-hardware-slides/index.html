@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Close to hardware</title>
+  <meta name="description" content="A short tutorial on what working close to quantum hardware means: platforms, analog control signals, the control stack, real-time electronics and the software that connects a circuit to a qubit.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-96x96.png" sizes="96x96" type="image/png">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/css/academic.css">
+  <script src="../assets/theme.js"></script>
+  <link rel="stylesheet" href="slides.css">
+</head>
+<body>
+
+<a class="back" href="../">← Khanh Uyen Giang</a>
+
+<main class="stage" id="stage" aria-label="Slides: Close to hardware">
+
+  <p class="scroll-note">Made for a laptop screen, one slide at a time. On a phone the slides scroll instead.</p>
+
+  <!-- 1 -->
+  <article class="slide s-title" data-title="Close to hardware" data-tone="lavender">
+    <div class="t-left">
+      <p class="kicker">Working group · Tutorial</p>
+      <h1>Close to hardware</h1>
+      <p class="t-sub">What sits between a quantum circuit and a qubit</p>
+      <p class="t-name">Khanh Uyen Giang</p>
+    </div>
+    <div class="t-art" aria-hidden="true">
+      <div class="node classical"><div class="role">You write</div><div class="what">A circuit</div></div>
+      <div class="down">↓ ↑</div>
+      <div class="node path"><div class="role">This talk</div><div class="what">A classical machine</div></div>
+      <div class="down">↓ ↑</div>
+      <div class="node quantum"><div class="role">What computes</div><div class="what">The qubits</div></div>
+    </div>
+  </article>
+
+  <!-- 2 -->
+  <article class="slide" data-title="A circuit is not a signal" data-tone="pink">
+    <header>
+      <p class="kicker">The question</p>
+      <h2>A circuit is not a signal</h2>
+      <p class="sub">A circuit is an abstract list of gates. A qubit is a physical object. A classical machine connects the two.</p>
+    </header>
+    <div class="body">
+      <div class="flow3">
+        <div class="node classical">
+          <div class="role">You write</div>
+          <div class="what">A circuit</div>
+          <div class="detail">Gates and measurements. No times, no wires.</div>
+        </div>
+        <div class="arrow"><span>→</span><small>commands</small><span>←</span><small>counts</small></div>
+        <div class="node path">
+          <div class="role">In between</div>
+          <div class="what">A classical machine</div>
+          <div class="detail">Compilers, electronics, cables and amplifiers.</div>
+        </div>
+        <div class="arrow"><span>→</span><small>signals</small><span>←</span><small>response</small></div>
+        <div class="node quantum">
+          <div class="role">The device</div>
+          <div class="what">A physical qubit</div>
+          <div class="detail">An atom, a circuit or a photon.</div>
+        </div>
+      </div>
+      <p class="goal">Goal: draw this machine on a whiteboard and say where your own work sits in it.</p>
+    </div>
+  </article>
+
+  <!-- 3 -->
+  <article class="slide" data-title="Many kinds of qubits, one kind of interface" data-tone="blue">
+    <header>
+      <p class="kicker">Platforms · click a card to open it in the explorer</p>
+      <h2>Many kinds of qubits, one kind of interface</h2>
+      <p class="sub">The physics differs. The control does not: timed analog signals in, a weak analog signal out.</p>
+    </header>
+    <div class="body">
+      <div class="plat c3">
+        <a class="pcard" href="../quantum-hardware/#superconducting" style="--c: var(--lavender-strong)"><h3>Superconducting</h3><p>Circuits at 10 mK. Microwave pulses.</p></a>
+        <a class="pcard" href="../quantum-hardware/#ions" style="--c: var(--blue-strong)"><h3>Trapped ions</h3><p>Single atoms in vacuum. Lasers.</p></a>
+        <a class="pcard" href="../quantum-hardware/#neutral-atoms" style="--c: var(--pink-strong)"><h3>Neutral atoms</h3><p>Laser tweezers hold arrays. Lasers.</p></a>
+        <a class="pcard" href="../quantum-hardware/#silicon-spin" style="--c: var(--lavender-strong)"><h3>Spin qubits</h3><p>Electrons in silicon dots. Microwaves and voltages.</p></a>
+        <a class="pcard" href="../quantum-hardware/#nv-centre" style="--c: var(--blue-strong)"><h3>NV centres</h3><p>Defects in diamond. Microwaves and light.</p></a>
+        <a class="pcard" href="../quantum-hardware/#photonic" style="--c: var(--pink-strong)"><h3>Photonics</h3><p>Photons in waveguides. Modulators and detectors.</p></a>
+      </div>
+      <p class="pattern">In every case the qubit receives a waveform and returns a signal that classical hardware must read.</p>
+    </div>
+  </article>
+
+  <!-- 4 -->
+  <article class="slide" data-title="A gate is a waveform, a readout is a point" data-tone="lavender">
+    <header>
+      <p class="kicker">Platforms · superconducting example</p>
+      <h2>A gate is a waveform, a readout is a point</h2>
+    </header>
+    <div class="body">
+      <div class="row c2">
+        <div class="plot">
+          <h3>In: a microwave pulse</h3>
+          <svg id="pulse" viewBox="0 0 520 214" role="img" aria-label="A microwave pulse: an oscillating carrier inside a Gaussian envelope"></svg>
+          <div class="keys">
+            <span><i style="background: var(--pink-strong)"></i><b>Envelope height</b> sets the rotation angle.</span>
+            <span><i style="background: var(--lavender-strong)"></i><b>Carrier phase</b> sets the rotation axis.</span>
+          </div>
+        </div>
+        <div class="plot">
+          <h3>Out: one point per shot</h3>
+          <svg id="iq" viewBox="0 0 420 190" role="img" aria-label="Two clouds of readout points in the I-Q plane separated by a threshold"></svg>
+          <div class="keys">
+            <span>The readout signal becomes <b>one point</b>.</span>
+            <span>A <b>threshold</b> turns it into a 0 or a 1.</span>
+          </div>
+        </div>
+      </div>
+      <p class="goal">A gate has no physical object. It is a <b>recipe for a signal</b>, about 25 ns long.</p>
+    </div>
+  </article>
+
+  <!-- 5 -->
+  <article class="slide" data-title="The control stack" data-tone="lavender">
+    <header>
+      <p class="kicker">The control stack</p>
+      <h2>Six layers from circuit to qubit</h2>
+      <div class="legend" aria-hidden="true"><span><i class="sw classical"></i>Classical</span><span><i class="sw path"></i>Signal path</span><span><i class="sw quantum"></i>Quantum device</span></div>
+    </header>
+    <div class="body">
+      <div class="stack simple">
+        <div class="srow step" data-step="1"><div class="node classical"><div class="what">Circuit</div></div><div class="cmd">Gates and measurements</div></div>
+        <div class="srow step" data-step="2"><div class="node classical"><div class="what">Compiler</div></div><div class="cmd">Native gates, routing to the chip layout</div></div>
+        <div class="srow step here" data-step="3"><div class="node classical"><div class="what">Pulse sequence</div></div><div class="cmd">Waveforms with exact timing</div></div>
+        <div class="srow step here" data-step="4"><div class="node classical"><div class="what">Control electronics</div></div><div class="cmd">DACs, ADCs and an FPGA play and record them in real time</div></div>
+        <div class="srow step here" data-step="5"><div class="node path"><div class="what">Cables, cooling, optics</div></div><div class="cmd">Analog signals down, weak signals up, amplified</div></div>
+        <div class="srow step" data-step="6"><div class="node quantum"><div class="what">Qubits</div></div><div class="cmd">The only quantum layer</div></div>
+      </div>
+      <p class="gloss">Outlined layers are the focus of this talk. Commands go down, measurement data comes back up.</p>
+    </div>
+  </article>
+
+  <!-- 6 -->
+  <article class="slide" data-title="Why the electronics run the sequence" data-tone="blue">
+    <header>
+      <p class="kicker">The control stack</p>
+      <h2>Why it is not just a Python call</h2>
+      <p class="sub">Gates need nanosecond timing. A call over a network cannot provide it.</p>
+    </header>
+    <div class="body">
+      <div class="bignums">
+        <div class="bn q"><span class="num">~25 ns</span><span class="lab">one-qubit gate</span></div>
+        <div class="bn q"><span class="num">~1 µs</span><span class="lab">readout, then a decision</span></div>
+        <div class="bn c"><span class="num">~1 ms</span><span class="lab">Python call over a network, and jittery</span></div>
+      </div>
+      <p class="goal">So the host does not send gates one at a time. It <b>uploads a program</b>, the instrument runs every shot by itself, and the host <b>collects the data</b>.</p>
+      <div class="hostflow">
+        <div class="node plain"><div class="role">Host</div><div class="what">Uploads</div></div>
+        <div class="node classical"><div class="role">Instrument</div><div class="what">Runs every shot</div></div>
+        <div class="node plain"><div class="role">Host</div><div class="what">Collects</div></div>
+      </div>
+    </div>
+  </article>
+
+  <!-- 7 -->
+  <article class="slide" data-title="From circuit to hardware" data-tone="pink">
+    <header>
+      <p class="kicker">The software · Qibolab</p>
+      <h2>From circuit to hardware</h2>
+      <p class="sub">The same stack as a software pipeline. Qibolab, from the open-source Qibo ecosystem, is the example.</p>
+    </header>
+    <div class="body">
+      <div class="pipe">
+        <div class="col step" data-step="1"><div class="node classical"><div class="what">Circuit</div></div><p class="note">gates, measurements</p></div>
+        <div class="col step" data-step="2"><div class="node classical"><div class="what">Transpiler</div></div><p class="note">routing for the chip layout</p></div>
+        <div class="col step" data-step="3"><div class="node classical"><div class="what">Compiler</div></div><p class="note">gates become pulses</p></div>
+        <div class="col step" data-step="4"><div class="node classical"><div class="what">Platform</div></div><p class="note">pulses placed on channels</p></div>
+        <div class="col step" data-step="5"><div class="node path"><div class="what">Instruments</div></div><p class="note">vendor programs, uploaded</p></div>
+      </div>
+      <div class="callout step" data-step="6"><div><strong>One gate, end to end</strong><br><span>A π/2 rotation on qubit 0 becomes a 25 ns drive pulse on that qubit's drive channel, then a program on the instrument that owns the channel.</span></div></div>
+    </div>
+  </article>
+
+  <!-- 8 -->
+  <article class="slide" data-title="A platform is a folder" data-tone="blue">
+    <header>
+      <p class="kicker">The software · Qibolab</p>
+      <h2>A platform is a folder</h2>
+      <p class="sub">The whole lab is described by two files that change at different speeds.</p>
+    </header>
+    <div class="body">
+      <div class="row c2 stretch">
+        <div class="tree" aria-label="Files of a platform folder">
+          <span class="dir">my_platform/</span>
+          <span class="f key">├── platform.py</span>
+          <span class="f key">├── parameters.json</span>
+          <span class="f dim">└── calibration files</span>
+        </div>
+        <div class="twospeed">
+          <div class="node path">
+            <div class="role">The lab</div>
+            <div class="what mono" style="font-family: var(--mono); font-size: calc(var(--b) * .9)">platform.py</div>
+            <div class="detail">Instruments, wiring, connectivity.</div>
+            <span class="pill when">Changes when someone re-cables</span>
+          </div>
+          <div class="node classical">
+            <div class="role">Its state today</div>
+            <div class="what mono" style="font-family: var(--mono); font-size: calc(var(--b) * .9)">parameters.json</div>
+            <div class="detail">Calibrated frequencies, gate pulses, readout settings.</div>
+            <span class="pill pink when">Updated after every calibration</span>
+          </div>
+        </div>
+      </div>
+      <p class="goal">A different chip means a <b>different folder, not different code</b>.</p>
+    </div>
+  </article>
+
+  <!-- 9 -->
+  <article class="slide" data-title="Using it" data-tone="lavender">
+    <header>
+      <p class="kicker">The software · Qibolab</p>
+      <h2>Two ways in, one platform folder</h2>
+    </header>
+    <div class="body">
+      <div class="row c2">
+        <div>
+          <p class="codehead">Pulse level</p>
+          <pre class="code big"><code><span class="ln">platform = <span class="f">create_platform</span>(<span class="s">"my_platform"</span>)</span><span class="ln">platform.<span class="f">connect</span>()</span><span class="ln"> </span><span class="ln">q = platform.natives.single_qubit[0]</span><span class="ln">seq = q.<span class="f">RX</span>() | q.<span class="f">MZ</span>()  <span class="c"># rotate, then measure</span></span><span class="ln"> </span><span class="ln">results = platform.<span class="f">execute</span>([seq], options)</span></code></pre>
+        </div>
+        <div>
+          <p class="codehead">Circuit level</p>
+          <pre class="code big"><code><span class="ln"><span class="f">set_backend</span>(<span class="s">"qibolab"</span>,</span><span class="ln">            platform=<span class="s">"my_platform"</span>)</span><span class="ln"> </span><span class="ln">result = <span class="f">circuit</span>(nshots=1024)</span><span class="ln">result.<span class="f">probabilities</span>()</span></code></pre>
+        </div>
+      </div>
+      <p class="goal">The circuit is an ordinary Qibo circuit. Changing one line moves it from a simulator to the chip. It silently assumes <span class="mono">parameters.json</span> is up to date.</p>
+    </div>
+  </article>
+
+  <!-- 10 -->
+  <article class="slide center" data-title="Summary" data-tone="lavender">
+    <header>
+      <p class="kicker">Summary</p>
+      <h2>Summary</h2>
+    </header>
+    <div class="body">
+      <div class="sum">
+        <div class="node quantum step" data-step="1"><div class="role">Hardware</div><div class="what">Different qubits</div><div class="detail">One interface: timed analog signals in and out.</div></div>
+        <div class="node classical step" data-step="2"><div class="role">Electronics</div><div class="what">FPGA instruments</div><div class="detail">They play and record signals in real time.</div></div>
+        <div class="node path step" data-step="3"><div class="role">Software</div><div class="what">Middleware</div><div class="detail">Circuit, pulses, instruments, qubit, and back.</div></div>
+      </div>
+      <p class="takeaway step" data-step="4">Between your circuit and the qubit there is a classical stack. Its calibration and quality set how good your quantum operations are.</p>
+    </div>
+  </article>
+
+  <!-- 11 -->
+  <article class="slide" data-title="Links" data-tone="pink">
+    <header>
+      <p class="kicker">Afterwards</p>
+      <h2>Links</h2>
+    </header>
+    <div class="body">
+      <div class="links2">
+        <a href="../quantum-hardware/"><b>Quantum hardware explorer</b><span>The stack for six platforms, with numbers and references</span></a>
+        <a href="https://github.com/qiboteam/qibolab"><b>Qibolab</b><span>Platform folders, instruments and pulse-level access</span></a>
+        <a href="https://github.com/openquantumhardware/qick"><b>QICK</b><span>Open-source control firmware and software for RFSoC boards</span></a>
+      </div>
+    </div>
+  </article>
+
+</main>
+
+<!-- controls (hidden on narrow screens, where the slides scroll) -->
+<div class="progress" id="progress" aria-hidden="true"></div>
+<nav class="bar" id="bar" aria-label="Slide controls">
+  <button type="button" id="prev" aria-label="Previous (left arrow)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <span class="count" id="count" aria-hidden="true">1 / 11</span>
+  <button type="button" id="next" aria-label="Next (right arrow)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  <span class="sep"></span>
+  <button type="button" id="menu-btn" aria-label="All slides (M)" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button type="button" id="fs-btn" aria-label="Full screen (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</nav>
+<div class="menu" id="menu" hidden></div>
+<p class="hint-keys" id="hint"><kbd>←</kbd> <kbd>→</kbd> to move, <kbd>F</kbd> full screen, <kbd>M</kbd> all slides</p>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script src="slides.js"></script>
+</body>
+</html>
